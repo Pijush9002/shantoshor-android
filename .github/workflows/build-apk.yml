@@ -1,0 +1,114 @@
+name: Build ShantoShor APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Arrange Android project structure automatically
+        run: |
+          mkdir -p app/src/main/java/com/pijush/shantoshor
+          mkdir -p app/src/main/res/values
+
+          [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/AndroidManifest.xml || true
+          [ -f MainActivity.kt ] && mv MainActivity.kt app/src/main/java/com/pijush/shantoshor/MainActivity.kt || true
+          [ -f ProcessTextActivity.kt ] && mv ProcessTextActivity.kt app/src/main/java/com/pijush/shantoshor/ProcessTextActivity.kt || true
+          [ -f ShantoShorEngine.kt ] && mv ShantoShorEngine.kt app/src/main/java/com/pijush/shantoshor/ShantoShorEngine.kt || true
+          [ -f strings.xml ] && mv strings.xml app/src/main/res/values/strings.xml || true
+          [ -f themes.xml ] && mv themes.xml app/src/main/res/values/themes.xml || true
+
+          if [ ! -f app/src/main/res/values/themes.xml ]; then
+            cat << 'EOF' > app/src/main/res/values/themes.xml
+          <resources>
+              <style name="Theme.ShantoShor" parent="Theme.MaterialComponents.Light.NoActionBar">
+                  <item name="colorPrimary">#1E3A30</item>
+                  <item name="colorPrimaryVariant">#162C24</item>
+                  <item name="colorOnPrimary">#FFFDFA</item>
+                  <item name="android:windowBackground">#F5F0E8</item>
+                  <item name="android:statusBarColor">#1E3A30</item>
+              </style>
+              <style name="Theme.ShantoShor.Translucent" parent="Theme.MaterialComponents.Light.Dialog">
+                  <item name="windowNoTitle">true</item>
+                  <item name="android:windowIsTranslucent">true</item>
+                  <item name="android:windowBackground">@android:color/transparent</item>
+                  <item name="android:backgroundDimEnabled">true</item>
+                  <item name="android:backgroundDimAmount">0.45</item>
+              </style>
+          </resources>
+          EOF
+          fi
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "ShantoShor"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.pijush.shantoshor"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.pijush.shantoshor"
+                  minSdk = 23
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+          }
+          EOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK for Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShantoShor-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

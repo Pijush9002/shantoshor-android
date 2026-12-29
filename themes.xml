@@ -1,0 +1,17 @@
+<resources>
+    <style name="Theme.ShantoShor" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#1E3A30</item>
+        <item name="colorPrimaryVariant">#162C24</item>
+        <item name="colorOnPrimary">#FFFDFA</item>
+        <item name="android:windowBackground">#F5F0E8</item>
+        <item name="android:statusBarColor">#1E3A30</item>
+    </style>
+
+    <style name="Theme.ShantoShor.Translucent" parent="Theme.MaterialComponents.Light.Dialog">
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.45</item>
+    </style>
+</resources>
